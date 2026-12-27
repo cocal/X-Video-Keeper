@@ -17,6 +17,10 @@
   let currentVideo = null;
   let downloadInProgress = false;
   let activeDownloadId = null;
+  const mediaSearchButtons = new Map();
+  const mediaSearchDownloadIds = new Map();
+  const isMediaSearchPage = () => window.location.pathname === '/search'
+    && new URLSearchParams(window.location.search).get('f') === 'media';
   const minimumVideoWidth = 120;
   const minimumVideoHeight = 80;
   const buttonSize = 34;
@@ -61,9 +65,95 @@
         return b.visibleArea - a.visibleArea;
       })[0].video;
   };
+  const getTweetIdFromLink = link => link.href.match(/\/status\/(\d+)\/video\//)?.[1] || '';
+  const downloadFromMediaSearch = async (link, searchButton) => {
+    if (searchButton.dataset.state === 'downloading') return;
+
+    const tweetId = getTweetIdFromLink(link);
+    if (!tweetId) return;
+
+    searchButton.dataset.state = 'downloading';
+    searchButton.innerHTML = loadingIcon;
+    searchButton.title = '正在准备下载';
+    searchButton.setAttribute('aria-label', searchButton.title);
+
+    const card = link.closest('article') || link.closest('[data-testid="cellInnerDiv"]') || link.parentElement;
+    const description = card?.querySelector('[data-testid="tweetText"]')?.innerText
+      || document.querySelector('meta[property="og:description"]')?.content
+      || 'x-video';
+    const filename = Array.from(description.replace(/\s+/g, ' ').trim()).slice(0, 20).join('') || 'x-video';
+
+    try {
+      const variants = await Promise.race([
+        browser.runtime.sendMessage({ type: 'get-variants', tweetId }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('视频源请求超时')), 12000))
+      ]);
+      const downloadUrl = variants?.[0]?.url;
+      if (!downloadUrl) throw new Error('没有找到 MP4 视频源');
+
+      const result = await browser.runtime.sendMessage({ type: 'download-video', url: downloadUrl, filename });
+      if (!result?.ok) throw new Error(result?.error || 'Firefox 没有创建下载任务');
+      mediaSearchDownloadIds.set(result.downloadId, searchButton);
+      searchButton.title = `正在下载：${filename}`;
+      searchButton.setAttribute('aria-label', searchButton.title);
+    } catch (error) {
+      searchButton.dataset.state = 'error';
+      searchButton.innerHTML = downloadIcon;
+      searchButton.title = error.message || '下载失败';
+      searchButton.setAttribute('aria-label', searchButton.title);
+      setTimeout(() => {
+        searchButton.dataset.state = '';
+        searchButton.title = '保存此视频';
+        searchButton.setAttribute('aria-label', searchButton.title);
+      }, 5000);
+    }
+  };
+  const refreshMediaSearchButtons = () => {
+    const links = isMediaSearchPage()
+      ? [...document.querySelectorAll('a[href*="/status/"][href*="/video/"]')]
+        .filter(link => getTweetIdFromLink(link))
+      : [];
+    const visibleLinks = new Set(links);
+
+    for (const [link, searchButton] of mediaSearchButtons) {
+      if (!link.isConnected || !visibleLinks.has(link)) {
+        searchButton.remove();
+        mediaSearchButtons.delete(link);
+      }
+    }
+
+    for (const link of links) {
+      let searchButton = mediaSearchButtons.get(link);
+      if (!searchButton) {
+        searchButton = document.createElement('button');
+        searchButton.className = 'xvk-search-download';
+        searchButton.type = 'button';
+        searchButton.innerHTML = downloadIcon;
+        searchButton.title = '保存此视频';
+        searchButton.setAttribute('aria-label', searchButton.title);
+        searchButton.addEventListener('click', event => {
+          event.preventDefault();
+          event.stopPropagation();
+          downloadFromMediaSearch(link, searchButton);
+        });
+        document.body.appendChild(searchButton);
+        mediaSearchButtons.set(link, searchButton);
+      }
+
+      const rect = link.getBoundingClientRect();
+      const isVisible = rect.width >= minimumVideoWidth && rect.height >= minimumVideoHeight
+        && rect.bottom > 0 && rect.top < window.innerHeight
+        && rect.right > 0 && rect.left < window.innerWidth;
+      searchButton.hidden = !isVisible;
+      if (isVisible) {
+        searchButton.style.left = `${Math.min(window.innerWidth - buttonSize - viewportPadding, rect.right - buttonSize - viewportPadding)}px`;
+        searchButton.style.top = `${Math.max(viewportPadding, rect.top + viewportPadding)}px`;
+      }
+    }
+  };
   const refresh = () => {
     currentVideo = findCurrentVideo();
-    button.hidden = !currentVideo;
+    button.hidden = isMediaSearchPage() || !currentVideo;
     if (currentVideo) {
       const rect = currentVideo.getBoundingClientRect();
       const isFullscreen = Boolean(document.fullscreenElement);
@@ -84,6 +174,7 @@
       seen.add(currentVideo);
       ['play', 'loadedmetadata', 'durationchange', 'canplay'].forEach(e => currentVideo.addEventListener(e, refresh));
     }
+    refreshMediaSearchButtons();
   };
   const setButtonState = (state, title) => {
     if (state === 'downloading') button.innerHTML = loadingIcon;
@@ -157,7 +248,22 @@
     }
   });
   browser.runtime.onMessage.addListener(message => {
-    if (message?.type !== 'download-state' || message.downloadId !== activeDownloadId) return;
+    if (message?.type !== 'download-state') return;
+    const searchButton = mediaSearchDownloadIds.get(message.downloadId);
+    if (searchButton) {
+      mediaSearchDownloadIds.delete(message.downloadId);
+      searchButton.dataset.state = message.state === 'complete' ? 'complete' : 'error';
+      searchButton.innerHTML = message.state === 'complete' ? completeIcon : downloadIcon;
+      searchButton.title = message.state === 'complete' ? '下载完成' : '下载中断';
+      searchButton.setAttribute('aria-label', searchButton.title);
+      setTimeout(() => {
+        searchButton.dataset.state = '';
+        searchButton.title = '保存此视频';
+        searchButton.setAttribute('aria-label', searchButton.title);
+      }, 2500);
+      return;
+    }
+    if (message.downloadId !== activeDownloadId) return;
     downloadInProgress = false;
     activeDownloadId = null;
     if (message.state === 'complete') {
