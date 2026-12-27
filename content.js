@@ -142,12 +142,13 @@
 
       const rect = link.getBoundingClientRect();
       const isVisible = rect.width >= minimumVideoWidth && rect.height >= minimumVideoHeight
-        && rect.bottom > 0 && rect.top < window.innerHeight
-        && rect.right > 0 && rect.left < window.innerWidth;
+        && rect.top >= viewportPadding && rect.bottom <= window.innerHeight - viewportPadding
+        && rect.right > 0 && rect.left < window.innerWidth
+        && !link.closest('[data-testid="sidebarColumn"], [aria-label*="Trending"], [aria-label*="趋势"]');
       searchButton.hidden = !isVisible;
       if (isVisible) {
         searchButton.style.left = `${Math.min(window.innerWidth - buttonSize - viewportPadding, rect.right - buttonSize - viewportPadding)}px`;
-        searchButton.style.top = `${Math.max(viewportPadding, rect.top + viewportPadding)}px`;
+        searchButton.style.top = `${rect.top + viewportPadding}px`;
       }
     }
   };
@@ -159,8 +160,10 @@
       const isFullscreen = Boolean(document.fullscreenElement);
       const useViewportPosition = isFullscreen || window.innerWidth <= 600;
       button.dataset.viewport = String(useViewportPosition);
+      // X 的全屏播放器右上角会固定显示更多菜单，给下载按钮留出独立区域。
+      const rightInset = isFullscreen ? 112 : 12;
       const left = useViewportPosition
-        ? Math.max(viewportPadding, Math.min(window.innerWidth - buttonSize - viewportPadding, rect.right - buttonSize - 12))
+        ? Math.max(viewportPadding, Math.min(rect.right - buttonSize - rightInset, window.innerWidth - buttonSize - rightInset))
         : rect.right + window.scrollX - buttonSize - 12;
       const top = useViewportPosition
         ? Math.max(viewportPadding, Math.min(window.innerHeight - buttonSize - viewportPadding, rect.top + 12))
