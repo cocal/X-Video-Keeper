@@ -1,0 +1,29 @@
+#xvd-download { position: absolute; z-index: 2147483647 !important; width: 34px; height: 34px; padding: 7px; border: 0; border-radius: 50%; background: #1d9bf0; color: white; cursor: pointer; opacity: .2; box-shadow: 0 2px 12px rgb(0 0 0 / 35%); transition: opacity .2s ease, background-color .2s ease, transform .2s ease; }
+#xvd-download[data-viewport="true"] { position: fixed; }
+#xvd-download svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#xvd-download:hover, #xvd-download:focus-visible { opacity: 1; background: #1687d4; }
+#xvd-download[data-state="downloading"] { opacity: .75; pointer-events: none; animation: xvd-download-pulse 1.1s ease-in-out infinite; }
+#xvd-download[data-state="downloading"] svg { animation: xvd-download-spin .9s linear infinite; }
+#xvd-download[data-state="complete"] { opacity: .9; background: #16a34a; animation: xvd-download-complete .45s ease-out; }
+#xvd-download[data-state="complete"] svg { animation: xvd-download-check .45s ease-out; }
+#xvd-download[hidden] { display: none; }
+
+@keyframes xvd-download-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+@keyframes xvd-download-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes xvd-download-complete {
+  0% { transform: scale(.8); }
+  70% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes xvd-download-check {
+  0% { transform: scale(.6); opacity: .2; }
+  100% { transform: scale(1); opacity: 1; }
+}

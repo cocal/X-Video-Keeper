@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>X Video Keeper 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="panel">
+    <img class="app-icon" src="icon.svg" alt="">
+    <div>
+      <h1>X Video Keeper</h1>
+      <p class="subtitle">下载设置</p>
+    </div>
+    <label class="setting">
+      <input id="directDownload" type="checkbox">
+      <span>
+        <strong>直接保存到 Firefox 默认下载目录</strong>
+        <small>关闭后，每次下载都会弹出目录选择框。</small>
+      </span>
+    </label>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

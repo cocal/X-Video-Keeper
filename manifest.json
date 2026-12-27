@@ -1,0 +1,64 @@
+{
+  "manifest_version": 2,
+  "name": "X Video Keeper",
+  "version": "0.3.0",
+  "author": "本地扩展",
+  "description": "在 X 的视频播放页面保存视频。",
+  "icons": {
+    "16": "icon.svg",
+    "32": "icon.svg",
+    "48": "icon.svg",
+    "64": "icon.svg",
+    "128": "icon.svg"
+  },
+  "permissions": [
+    "downloads",
+    "storage",
+    "activeTab",
+    "webRequest",
+    "webRequestBlocking",
+    "*://x.com/*",
+    "*://twitter.com/*",
+    "*://video.twimg.com/*",
+    "*://api.fxtwitter.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_title": "X Video Keeper 设置",
+    "default_icon": {
+      "16": "icon.svg",
+      "32": "icon.svg",
+      "64": "icon.svg",
+      "128": "icon.svg"
+    },
+    "default_popup": "options.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://x.com/*",
+        "*://twitter.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "x-video-keeper@local"
+    }
+  }
+}
