@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "X Video Keeper",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": "本地扩展",
   "description": "在 X 的视频播放页面保存视频。",
   "icons": {
@@ -14,6 +14,7 @@
   "permissions": [
     "downloads",
     "storage",
+    "tabs",
     "activeTab",
     "webRequest",
     "webRequestBlocking",
@@ -25,7 +26,8 @@
   "background": {
     "scripts": [
       "background.js"
-    ]
+    ],
+    "persistent": false
   },
   "browser_action": {
     "default_title": "X Video Keeper 设置",
@@ -59,6 +61,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "x-video-keeper@local"
-    }
+    },
+    "gecko_android": {}
   }
 }

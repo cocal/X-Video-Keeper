@@ -8,7 +8,7 @@
 .xvk-search-download[data-state="complete"] svg { animation: xvd-download-check .45s ease-out; }
 .xvk-search-download[data-state="error"] { background: #dc2626; }
 .xvk-search-download[hidden] { display: none; }
-#xvd-download[data-viewport="true"] { position: fixed; }
+#xvd-download[data-viewport="true"] { position: fixed !important; }
 #xvd-download svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .xvk-search-download svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #xvd-download:hover, #xvd-download:focus-visible { opacity: 1; background: #1687d4; }
@@ -17,6 +17,10 @@
 #xvd-download[data-state="complete"] { opacity: .9; background: #16a34a; animation: xvd-download-complete .45s ease-out; }
 #xvd-download[data-state="complete"] svg { animation: xvd-download-check .45s ease-out; }
 #xvd-download[hidden] { display: none; }
+
+@media (max-width: 600px) {
+  #xvd-download, .xvk-search-download { width: 34px; height: 34px; padding: 7px; opacity: .3; touch-action: manipulation; }
+}
 
 @keyframes xvd-download-pulse {
   0%, 100% { transform: scale(1); }
